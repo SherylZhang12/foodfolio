@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import OrderSuggestions from "./order-suggestions";
 import { type Diner, type GroupRestaurant } from "@/lib/group-dining";
@@ -31,7 +31,13 @@ export default function FoodFinder({ initialWants = "", mealDish = "", compact =
   const mapsArea = area === "device" && point ? `${point.lat},${point.lon}` : `${area}, New York`;
   const areaMaps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`restaurants near ${mapsArea}`)}`;
   const dishMaps = mealDish ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${mealDish} restaurants near ${mapsArea}`)}` : "";
-  return <div className={compact ? "finder-layout coach-finder" : "finder-layout"}><form action={data => { setInputsChanged(false); if (groupMode) data.set("diners",JSON.stringify(diners)); action(data); }} onChange={() => setInputsChanged(true)} className="panel caption-form" aria-busy={pending || locating}>
+  return <div className={compact ? "finder-layout coach-finder" : "finder-layout"}><form onSubmit={e => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    setInputsChanged(false);
+    if (groupMode) data.set("diners", JSON.stringify(diners));
+    startTransition(() => action(data));
+  }} onChange={() => setInputsChanged(true)} className="panel caption-form" aria-busy={pending || locating}>
     <h2>{mealDish ? "Where would you like to eat?" : "What are you craving?"}</h2>
     {mealDish && <p className="upload-help">Suggested dish: {mealDish}. Find nearby restaurants by cuisine, or look for this dish on Google Maps.</p>}
     <label className="coach-consent"><input type="checkbox" checked={groupMode} disabled={pending} onChange={e => {setGroupMode(e.target.checked);setInputsChanged(true);}} /><span>Eating with others? Consider everyone’s opinions.</span></label>
